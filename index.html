@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hidden Gear Label Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Hind+Siliguri:wght@500;600;700&family=Roboto+Mono:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>Hidden Gear <span>Label Studio</span></header>
+<nav><a href="#home">ড্যাশবোর্ড</a><a href="#make">স্টিকার</a><a href="#customers">কাস্টমার</a><a href="#settings">সেটিং</a></nav>
+<main>
+<section id="home">
+  <h1>আজকের হিসাব</h1>
+  <div id="stats" class="stats"></div>
+  <a class="btn main" href="#make">নতুন স্টিকার বানান</a>
+</section>
+<section id="make">
+  <h1>স্টিকার মেকার</h1>
+  <select id="size"><option value="50">50 × 75 mm</option><option value="75">75 × 75 mm</option></select>
+  <textarea id="q" rows="6" placeholder="Name: ...&#10;Mobile: ...&#10;Address: ...&#10;COD: ...&#10;---&#10;পরের কাস্টমার"></textarea>
+  <button id="go" class="main">লেবেল বানান</button>
+  <div id="dup" hidden><p id="dupText"></p><button id="useOld">আগের নাম ও ঠিকানা নিন</button></div>
+  <label>নাম<input id="name"></label>
+  <label>মোবাইল<input id="phone" inputmode="tel"></label>
+  <label>ঠিকানা<textarea id="addr" rows="3"></textarea></label>
+  <div class="two">
+    <label>COD টাকা (পেইড হলে 0)<input id="cod" inputmode="numeric"></label>
+    <label>বিক্রয়মূল্য<input id="sale" inputmode="numeric" placeholder="খালি থাকলে COD"></label>
+    <label>তারিখ<input id="date" type="date"></label>
+    <label>Tracking ID<input id="track"></label>
+  </div>
+  <label>Handling tag<select id="tag"><option value="">None</option><option>FRAGILE</option><option>HANDLE WITH CARE</option><option>EXPRESS</option><option>EXCHANGE</option></select></label>
+  <div class="two"><button id="prev">আগের</button><button id="next">পরের</button></div>
+  <p id="count"></p>
+  <canvas id="cv"></canvas>
+  <p id="warn"></p>
+  <button id="print" class="main">সব প্রিন্ট করুন</button>
+  <div class="two"><button id="bt">ব্লুটুথে প্রিন্ট</button><button id="pdf">PDF ডাউনলোড</button></div>
+</section>
+<section id="customers">
+  <h1>কাস্টমার</h1>
+  <input id="search" placeholder="নাম, মোবাইল, ঠিকানা বা Tracking ID">
+  <div class="two"><button id="copyLines" class="main">সব নম্বর কপি</button><button id="copyComma">কমা দিয়ে কপি</button></div>
+  <button id="csv">CSV ডাউনলোড</button>
+  <div id="list"></div>
+</section>
+<section id="settings">
+  <h1>সেটিং</h1>
+  <h2>ব্লুটুথ প্রিন্টার</h2>
+  <label>প্রিন্টারের ভাষা<select id="lang"><option value="tspl">TSPL (বেশিরভাগ লেবেল প্রিন্টার)</option><option value="esc">ESC/POS</option></select></label>
+  <button id="connect">প্রিন্টার কানেক্ট করুন</button>
+  <p id="printer">কানেক্ট করা নেই</p>
+  <h2>লোগো</h2>
+  <label>সাদা রঙের transparent PNG<input id="logo" type="file" accept="image/png"></label>
+  <h2>Google Sheet</h2>
+  <label>Web app URL<input id="url"></label>
+  <label>গোপন কী<input id="key" type="password"></label>
+  <div class="two"><button id="sync">এখন সিঙ্ক করুন</button><button id="pull">শিট থেকে আনুন</button></div>
+  <p id="status"></p>
+</section>
+</main>
+<div id="printBox"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
+<script src="label.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

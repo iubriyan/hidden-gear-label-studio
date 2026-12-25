@@ -1,0 +1,26 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f1f2f4;color:#14161a;font:500 16px/1.5 'Hind Siliguri',sans-serif}
+header{background:#000;color:#fff;padding:14px 16px;font-size:20px;font-weight:700;border-bottom:5px solid #ff4d1f}
+header span{font-weight:500}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:2px solid #000;padding-bottom:env(safe-area-inset-bottom);z-index:2}
+nav a{flex:1;text-align:center;padding:12px 2px;color:#000;text-decoration:none;font-weight:700}
+nav a.on{background:#ff4d1f}
+main{max-width:640px;margin:auto;padding:0 14px 90px}
+section{display:none}section.on{display:block}
+h1{font-size:24px}h2{font-size:18px;margin-top:28px}
+label{display:block;font-size:14px;font-weight:600}
+input,select,textarea,button,.btn{width:100%;font:inherit;padding:11px;margin:4px 0 10px;border:1.5px solid #b8bdc6;border-radius:8px;background:#fff}
+button,.btn{display:block;text-align:center;border-color:#000;font-weight:700;color:#000;text-decoration:none;cursor:pointer}
+.main{background:#ff4d1f;border-color:#ff4d1f}
+:focus-visible{outline:3px solid #ff4d1f}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#000;border:2px solid #000;margin-bottom:14px}
+.stats div{background:#fff;padding:12px}
+.stats b{display:block;font:28px 'Archivo Black',sans-serif;overflow-wrap:anywhere}
+canvas{display:block;width:100%;max-width:340px;margin:auto;box-shadow:0 4px 18px #0003}
+#warn,#dupText{color:#b42318;font-weight:700}
+#dup{background:#fff3ed;border:2px solid #ff4d1f;padding:0 12px;margin-bottom:10px}
+.item{background:#fff;border-bottom:2px solid #000;padding:12px;overflow-wrap:anywhere}
+.item button{display:inline-block;width:auto;padding:6px 10px;margin:6px 6px 0 0;font-size:14px}
+#printBox{display:none}
+@media print{body{background:#fff}body>*{display:none!important}body>#printBox{display:block!important}#printBox img{display:block;width:100%;break-after:page}#printBox img:last-child{break-after:auto}}
