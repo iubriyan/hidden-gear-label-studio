@@ -10,8 +10,8 @@ const opt=k=>Number($('p_'+k).value)||0;
   const num=(id,label,def,step=1)=>`<label>${label}<input id="p_${id}" type="number" step="${step}" value="${def}"></label>`;
   const box=document.createElement('div');
   box.innerHTML='<h2>প্রিন্টার কানেক্ট</h2><button id="cSerial" class="main">ব্লুটুথ (পেয়ার করা M860)</button><div class="two"><button id="cUsb">USB কেবল</button><button id="cBle">ব্লুটুথ BLE</button></div><h2>প্রিন্ট কন্ট্রোল</h2><div class="two">'+
-    num('copies','প্রতি লেবেল কত কপি',1)+num('density','কালির ঘনত্ব (0-15)',8)+
-    sel('speed','গতি',[[2,'ধীর'],[3,'মাঝারি'],[4,'দ্রুত']],3)+sel('dir','দিক',[[0,'সোজা'],[1,'উল্টো (১৮০°)']],0)+
+    num('copies','প্রতি লেবেল কত কপি',1)+num('density','কালির ঘনত্ব (0-15)',6)+
+    sel('speed','গতি',[[2,'ধীর'],[3,'মাঝারি'],[4,'দ্রুত']],2)+sel('dir','দিক',[[0,'সোজা'],[1,'উল্টো (১৮০°)']],0)+
     num('x','ডানে সরান (mm, মাইনাসে বামে)',0,.5)+num('y','নিচে সরান (mm, মাইনাসে উপরে)',0,.5)+
     num('gap','দুই স্টিকারের ফাঁক (mm)',2,.5)+sel('dark','PDF/সাধারণ প্রিন্টের লেখা',[[110,'পাতলা'],[140,'স্বাভাবিক'],[175,'গাঢ়']],110)+
     '</div><div class="two"><button id="cal">স্টিকার ক্যালিব্রেট</button><button id="feed">পরের স্টিকারে যান</button></div><button id="self">প্রিন্টারের টেস্ট পেজ</button>';
@@ -70,16 +70,68 @@ $('cal').onclick=()=>command(`SIZE 75 mm,75 mm\r\nGAP ${opt('gap')} mm,0 mm\r\nG
 $('feed').onclick=()=>command('FORMFEED');
 $('self').onclick=()=>command('SELFTEST');
 
+// প্রিন্টারের নিজের ফন্ট, বারকোড ও QR। ইংরেজি লেখায় কোনো ছবি পাঠানো হয় না
+const ascii=s=>/^[\x20-\x7E]*$/.test(s);
+const clean=s=>String(s||'').replace(/"/g,"'").replace(/[\r\n]+/g,' ').replace(/[’‘]/g,"'").trim();
+function wrap(s,n){
+  const rows=[''];
+  s.split(/\s+/).forEach(w=>{
+    for(;w;w=w.slice(n)){
+      const p=w.slice(0,n),i=rows.length-1,t=rows[i]?rows[i]+' '+p:p;
+      if(t.length<=n)rows[i]=t;else rows.push(p);
+    }
+  });
+  return rows;
+}
 function job(d){
-  const out=document.createElement('canvas');out.width=out.height=576;
-  const c=out.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,576,576);
-  c.drawImage(mono(d,'75'),Math.round(opt('x')*8),Math.round(opt('y')*8));
-  const p=c.getImageData(0,0,576,576).data,img=new Uint8Array(72*576).fill(255);
-  for(let i=0;i<576*576;i++)if(p[i*4]<128)img[i>>3]&=~(128>>(i&7));
-  const head=text(`SIZE 75 mm,75 mm\r\nGAP ${opt('gap')} mm,0 mm\r\nDENSITY ${opt('density')}\r\nSPEED ${opt('speed')}\r\nDIRECTION ${opt('dir')}\r\nREFERENCE 0,0\r\nCLS\r\nBITMAP 0,0,72,576,0,`);
-  const tail=text(`\r\nPRINT 1,${Math.max(1,opt('copies'))}\r\n`);
-  const all=new Uint8Array(head.length+img.length+tail.length);
-  all.set(head);all.set(img,head.length);all.set(tail,head.length+img.length);
+  const parts=[],ox=Math.round(opt('x')*8),oy=Math.round(opt('y')*8);
+  const X=x=>Math.max(0,x+ox),Y=y=>Math.max(0,y+oy);
+  const cmd=s=>parts.push(text(s+'\r\n'));
+  // বাংলা থাকলে শুধু ওই অংশটুকু ছোট ছবি হিসেবে যায়
+  function picture(s,y,h,size){
+    const cv=document.createElement('canvas');cv.width=552;cv.height=h;
+    const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,552,h);
+    c.fillStyle='#000';c.font=`600 ${size}px 'Hind Siliguri',sans-serif`;c.textBaseline='top';
+    let line='',top=0;
+    s.split(/\s+/).forEach(w=>{const t=line?line+' '+w:w;if(line&&c.measureText(t).width>552){c.fillText(line,0,top,552);line=w;top+=size*1.15}else line=t});
+    c.fillText(line,0,top,552);
+    const p=c.getImageData(0,0,552,h).data,img=new Uint8Array(69*h).fill(255);
+    for(let i=0;i<552*h;i++)if(p[i*4]<140)img[i>>3]&=~(128>>(i&7));
+    parts.push(text(`BITMAP ${X(12)},${Y(y)},69,${h},0,`),img,text('\r\n'));
+  }
+  const T=(x,y,f,s,m=1)=>cmd(`TEXT ${X(x)},${Y(y)},"${f}",0,${m},${m},"${s}"`);
+  cmd(`SIZE 75 mm,75 mm\r\nGAP ${opt('gap')} mm,0 mm\r\nDENSITY ${opt('density')}\r\nSPEED ${opt('speed')}\r\nDIRECTION ${opt('dir')}\r\nREFERENCE 0,0\r\nCLS`);
+  T(12,8,'3','HIDDEN GEAR',2);
+  if(d.date)T(424,20,'2',new Date(d.date+'T00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}));
+  T(12,64,'2','Dhanmondi, Dhaka  Hotline 09696-372070');
+  T(12,90,'2','WhatsApp 01626-785726');
+  cmd(`BAR ${X(12)},${Y(116)},552,2`);
+  const id=clean(d.track).toUpperCase().replace(/[^A-Z0-9-]/g,'');
+  if(id){
+    const b=document.createElement('canvas');JsBarcode(b,id,{format:'CODE128',width:1,margin:0,displayValue:false});
+    const n=b.width*2<=544?2:1;
+    cmd(`BARCODE ${X(Math.round((576-b.width*n)/2))},${Y(126)},"128",72,0,0,${n},${n},"${id}"`);
+    T(Math.max(12,288-id.length*8),204,'3',id);
+    cmd(`QRCODE ${X(470)},${Y(484)},M,4,A,0,"${id}"`);
+  }
+  cmd(`BAR ${X(12)},${Y(234)},552,2`);
+  T(12,244,'2','SHIP TO');
+  if(d.tag)T(320,244,'2',`[${clean(d.tag)}]`);
+  const name=clean(d.name),addr=clean(d.addr);
+  if(ascii(name))T(12,270,name.length>23?'3':'4',name.slice(0,34));else picture(name,266,40,32);
+  T(12,310,'5',clean(d.phone));
+  if(ascii(addr)){
+    let f='3',rows=wrap(addr,34),step=28;
+    if(rows.length>4){f='2';rows=wrap(addr,46);step=23}
+    rows.slice(0,f==='3'?4:5).forEach((r,i)=>T(12,364+i*step,f,r));
+  }else picture(addr,362,116,25);
+  cmd(`BOX ${X(12)},${Y(482)},${X(452)},${Y(570)},2`);
+  const paid=d.cod!==''&&Number(d.cod)===0;
+  T(26,492,'2',paid?'PAYMENT':'CASH ON DELIVERY');
+  T(26,516,'5',paid?'PAID':'Tk '+clean(d.cod));
+  cmd(`PRINT 1,${Math.max(1,opt('copies'))}`);
+  const all=new Uint8Array(parts.reduce((s,p)=>s+p.length,0));
+  let at=0;parts.forEach(p=>{all.set(p,at);at+=p.length});
   return all;
 }
 $('bt').onclick=async()=>{
