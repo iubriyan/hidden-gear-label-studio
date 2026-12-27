@@ -103,32 +103,36 @@ function job(d){
   cmd(`SIZE 75 mm,75 mm\r\nGAP ${opt('gap')} mm,0 mm\r\nDENSITY ${opt('density')}\r\nSPEED ${opt('speed')}\r\nDIRECTION ${opt('dir')}\r\nREFERENCE 0,0\r\nCLS`);
   T(12,8,'3','HIDDEN GEAR',2);
   if(d.date)T(424,20,'2',new Date(d.date+'T00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}));
-  T(12,64,'2','Dhanmondi, Dhaka  Hotline 09696-372070');
+  T(12,66,'2','Dhanmondi, Dhaka  Hotline 09696-372070');
   T(12,90,'2','WhatsApp 01626-785726');
   cmd(`BAR ${X(12)},${Y(116)},552,2`);
+  // বড় লেখা: HIDDEN GEAR-এর ফন্ট; লম্বা হলে চাপা করে
+  const big=(y,v)=>cmd(`TEXT ${X(12)},${Y(y)},"3",0,${v.length>17?1:2},2,"${v.slice(0,34)}"`);
+  T(12,126,'2','SHIP TO');
+  if(d.tag)T(320,126,'2',`[${clean(d.tag)}]`);
+  const name=clean(d.name),addr=clean(d.addr);
+  if(ascii(name))big(152,name);else picture(name,150,50,36);
+  big(208,clean(d.phone));
+  if(ascii(addr)){
+    let f='3',rows=wrap(addr,34),step=30;
+    if(rows.length>4){f='2';rows=wrap(addr,46);step=23}
+    rows.slice(0,f==='3'?4:5).forEach((r,i)=>T(12,268+i*step,f,r));
+  }else picture(addr,266,118,25);
+  const paid=d.cod!==''&&Number(d.cod)===0;
+  cmd(`BOX ${X(12)},${Y(392)},${X(452)},${Y(478)},2`);
+  T(24,400,'2',paid?'PAYMENT':'CASH ON DELIVERY');
+  cmd(`TEXT ${X(24)},${Y(424)},"3",0,2,2,"${paid?'PAID':'Tk '+clean(d.cod)}"`);
+  cmd(`BAR ${X(12)},${Y(488)},552,2`);
   const id=clean(d.track).toUpperCase().replace(/[^A-Z0-9-]/g,'');
   if(id){
-    const b=document.createElement('canvas');JsBarcode(b,id,{format:'CODE128',width:1,margin:0,displayValue:false});
-    const n=b.width*2<=544?2:1;
-    cmd(`BARCODE ${X(Math.round((576-b.width*n)/2))},${Y(126)},"128",72,0,0,${n},${n},"${id}"`);
-    T(Math.max(12,288-id.length*8),204,'3',id);
-    cmd(`QRCODE ${X(470)},${Y(484)},M,4,A,0,"${id}"`);
+    cmd(`QRCODE ${X(470)},${Y(393)},M,4,A,0,"${id}"`);
+    if($('p_bar').value==='on'){
+      const b=document.createElement('canvas');JsBarcode(b,id,{format:'CODE128',width:1,margin:0,displayValue:false});
+      const n=b.width*2<=544?2:1;
+      cmd(`BARCODE ${X(Math.round((576-b.width*n)/2))},${Y(498)},"128",48,0,0,${n},${n},"${id}"`);
+      T(Math.max(12,288-id.length*6),550,'2',id);
+    }else T(Math.max(12,288-id.length*8),516,'3',id);
   }
-  cmd(`BAR ${X(12)},${Y(234)},552,2`);
-  T(12,244,'2','SHIP TO');
-  if(d.tag)T(320,244,'2',`[${clean(d.tag)}]`);
-  const name=clean(d.name),addr=clean(d.addr);
-  if(ascii(name))T(12,270,name.length>23?'3':'4',name.slice(0,34));else picture(name,266,40,32);
-  T(12,310,'5',clean(d.phone));
-  if(ascii(addr)){
-    let f='3',rows=wrap(addr,34),step=28;
-    if(rows.length>4){f='2';rows=wrap(addr,46);step=23}
-    rows.slice(0,f==='3'?4:5).forEach((r,i)=>T(12,364+i*step,f,r));
-  }else picture(addr,362,116,25);
-  cmd(`BOX ${X(12)},${Y(482)},${X(452)},${Y(570)},2`);
-  const paid=d.cod!==''&&Number(d.cod)===0;
-  T(26,492,'2',paid?'PAYMENT':'CASH ON DELIVERY');
-  T(26,516,'5',paid?'PAID':'Tk '+clean(d.cod));
   cmd(`PRINT 1,${Math.max(1,opt('copies'))}`);
   const all=new Uint8Array(parts.reduce((s,p)=>s+p.length,0));
   let at=0;parts.forEach(p=>{all.set(p,at);at+=p.length});
@@ -157,3 +161,6 @@ $('pdf').onclick=()=>{
   items.forEach((d,i)=>{if(i)doc.addPage([75,75]);doc.addImage(mono(d,'75',opt('dark')).toDataURL(),'PNG',x,y,72,72)});
   doc.save('HiddenGear-'+today()+'.pdf');remember(false);
 };
+
+$('p_dir').parentElement.insertAdjacentHTML('afterend','<label>বারকোড<select id="p_bar"><option value="on">চালু (নিচে)</option><option value="off">বন্ধ (শুধু QR)</option></select></label>');
+$('p_bar').value=get('hg_p_bar','on');$('p_bar').onchange=()=>put('hg_p_bar',$('p_bar').value);
