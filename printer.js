@@ -128,7 +128,10 @@ function job(d){
     const b=document.createElement('canvas');JsBarcode(b,id,{format:'CODE128',width:1,margin:0,displayValue:false});
     const n=b.width*2<=528?2:1;
     cmd(`BARCODE ${X(Math.round((576-b.width*n)/2))},${Y(448)},"128",60,0,0,${n},${n},"${id}"`);
-    big(516,id,Math.max(24,288-id.length*(id.length>16?8:16)));
+    // আইডি মাঝখানে রাখা: CW = একটা অক্ষরের প্রস্থ (ডট)
+    // বামে সরে থাকলে CW কমান, ডানে সরে থাকলে বাড়ান
+    const CW=26,w=id.length*(id.length>16?CW/2:CW);
+    big(516,id,Math.max(24,Math.round((576-w)/2)));
   }
   if($('p_border').value==='on')cmd(`BOX ${X(8)},${Y(8)},${X(568)},${Y(572)},2`);
   cmd(`PRINT 1,${Math.max(1,opt('copies'))}`);
