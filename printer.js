@@ -1,0 +1,107 @@
+// M860 [TSPL] সরাসরি প্রিন্ট। script.js-এর পরে লোড হবে
+let sendRaw=null;
+const opt=k=>Number($('p_'+k).value)||0;
+(()=>{
+  $('size').value='75';put('hg_size','75');$('size').hidden=true;
+  $('connect').remove();$('printer').remove();
+  ['lang','logo'].forEach(i=>$(i).parentElement.remove());
+  document.querySelectorAll('#settings h2').forEach(h=>{if(h.textContent!=='Google Sheet')h.remove()});
+  const sel=(id,label,list,def)=>`<label>${label}<select id="p_${id}">${list.map(([v,t])=>`<option value="${v}"${v==def?' selected':''}>${t}</option>`).join('')}</select></label>`;
+  const num=(id,label,def,step=1)=>`<label>${label}<input id="p_${id}" type="number" step="${step}" value="${def}"></label>`;
+  const box=document.createElement('div');
+  box.innerHTML='<h2>প্রিন্টার কানেক্ট</h2><button id="cSerial" class="main">ব্লুটুথ (পেয়ার করা M860)</button><div class="two"><button id="cUsb">USB কেবল</button><button id="cBle">ব্লুটুথ BLE</button></div><h2>প্রিন্ট কন্ট্রোল</h2><div class="two">'+
+    num('copies','প্রতি লেবেল কত কপি',1)+num('density','কালির ঘনত্ব (0-15)',8)+
+    sel('speed','গতি',[[2,'ধীর'],[3,'মাঝারি'],[4,'দ্রুত']],3)+sel('dir','দিক',[[0,'সোজা'],[1,'উল্টো (১৮০°)']],0)+
+    num('x','ডানে সরান (mm, মাইনাসে বামে)',0,.5)+num('y','নিচে সরান (mm, মাইনাসে উপরে)',0,.5)+
+    num('gap','দুই স্টিকারের ফাঁক (mm)',2,.5)+sel('dark','PDF/সাধারণ প্রিন্টের লেখা',[[110,'পাতলা'],[140,'স্বাভাবিক'],[175,'গাঢ়']],110)+
+    '</div><div class="two"><button id="cal">স্টিকার ক্যালিব্রেট</button><button id="feed">পরের স্টিকারে যান</button></div><button id="self">প্রিন্টারের টেস্ট পেজ</button>';
+  $('settings').querySelector('h1').after(box);
+  const p=document.createElement('p');p.id='printer';p.textContent='কানেক্ট করা নেই';$('cSerial').before(p);
+  box.querySelectorAll('input,select').forEach(e=>{e.value=get('hg_'+e.id,e.value);e.onchange=()=>put('hg_'+e.id,e.value)});
+  $('bt').textContent='সরাসরি প্রিন্ট';$('bt').className='main';$('print').className='';$('print').textContent='সাধারণ প্রিন্ট';
+  const s=document.createElement('style');s.textContent='@media print{#printBox img{width:72mm!important;height:72mm}}@page{size:75mm 75mm;margin:0}';document.head.appendChild(s);
+})();
+
+const connected=name=>$('printer').textContent='কানেক্ট হয়েছে: '+name;
+const failed=e=>{sendRaw=null;$('printer').textContent='কানেক্ট হয়নি: '+e.message};
+async function useSerial(port){
+  if(!port.writable)await port.open({baudRate:115200});
+  sendRaw=async data=>{const w=port.writable.getWriter();try{await w.write(data)}finally{w.releaseLock()}};
+  connected('ব্লুটুথ/সিরিয়াল');
+}
+$('cSerial').onclick=async()=>{
+  if(!navigator.serial)return alert('এই ব্রাউজারে সাপোর্ট নেই। Chrome আপডেট করুন।');
+  try{await useSerial(await navigator.serial.requestPort())}catch(e){failed(e)}
+};
+$('cUsb').onclick=async()=>{
+  if(!navigator.usb)return alert('এই ব্রাউজারে USB সাপোর্ট নেই।');
+  try{
+    const dev=await navigator.usb.requestDevice({filters:[]});await dev.open();
+    if(!dev.configuration)await dev.selectConfiguration(1);
+    for(const i of dev.configuration.interfaces){
+      const out=i.alternate.endpoints.find(e=>e.direction==='out'&&e.type==='bulk');
+      if(!out)continue;
+      await dev.claimInterface(i.interfaceNumber);
+      sendRaw=async data=>{await dev.transferOut(out.endpointNumber,data)};
+      return connected(dev.productName||'USB');
+    }
+    throw new Error('প্রিন্ট চ্যানেল পাওয়া যায়নি');
+  }catch(e){failed(e)}
+};
+$('cBle').onclick=async()=>{
+  await connect();
+  if(!ch)return;
+  sendRaw=async data=>{
+    for(let i=0;i<data.length;i+=100){
+      const part=data.slice(i,i+100);
+      ch.properties.writeWithoutResponse?await ch.writeValueWithoutResponse(part):await ch.writeValue(part);
+      await new Promise(ok=>setTimeout(ok,10));
+    }
+  };
+};
+navigator.serial&&navigator.serial.getPorts().then(a=>a.length===1&&useSerial(a[0])).catch(()=>{});
+
+const text=s=>new TextEncoder().encode(s);
+async function command(cmd){
+  if(!sendRaw)return alert('আগে প্রিন্টার কানেক্ট করুন');
+  try{await sendRaw(text(cmd+'\r\n'))}catch(e){failed(e)}
+}
+$('cal').onclick=()=>command(`SIZE 75 mm,75 mm\r\nGAP ${opt('gap')} mm,0 mm\r\nGAPDETECT`);
+$('feed').onclick=()=>command('FORMFEED');
+$('self').onclick=()=>command('SELFTEST');
+
+function job(d){
+  const out=document.createElement('canvas');out.width=out.height=576;
+  const c=out.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,576,576);
+  c.drawImage(mono(d,'75'),Math.round(opt('x')*8),Math.round(opt('y')*8));
+  const p=c.getImageData(0,0,576,576).data,img=new Uint8Array(72*576).fill(255);
+  for(let i=0;i<576*576;i++)if(p[i*4]<128)img[i>>3]&=~(128>>(i&7));
+  const head=text(`SIZE 75 mm,75 mm\r\nGAP ${opt('gap')} mm,0 mm\r\nDENSITY ${opt('density')}\r\nSPEED ${opt('speed')}\r\nDIRECTION ${opt('dir')}\r\nREFERENCE 0,0\r\nCLS\r\nBITMAP 0,0,72,576,0,`);
+  const tail=text(`\r\nPRINT 1,${Math.max(1,opt('copies'))}\r\n`);
+  const all=new Uint8Array(head.length+img.length+tail.length);
+  all.set(head);all.set(img,head.length);all.set(tail,head.length+img.length);
+  return all;
+}
+$('bt').onclick=async()=>{
+  if(!ready())return;
+  if(!sendRaw){location.hash='settings';return alert('আগে প্রিন্টার কানেক্ট করুন')}
+  $('bt').disabled=true;
+  try{for(const d of items)await sendRaw(job(d));remember(true)}catch(e){failed(e);alert('প্রিন্ট হয়নি: '+e.message)}
+  $('bt').disabled=false;
+};
+const place=()=>[.5+opt('x'),1.5+opt('y')];
+$('print').onclick=async()=>{
+  if(!ready())return;
+  const box=$('printBox'),[x,y]=place();box.innerHTML='';
+  for(const d of items)for(let n=0;n<Math.max(1,opt('copies'));n++){
+    const im=new Image();im.src=mono(d,'75',opt('dark')).toDataURL();
+    im.style.cssText=`margin:${y}mm 0 0 ${x}mm`;box.appendChild(im);await im.decode();
+  }
+  remember(true);window.print();
+};
+$('pdf').onclick=()=>{
+  if(!ready())return;
+  const doc=new jspdf.jsPDF({unit:'mm',format:[75,75]}),[x,y]=place();
+  items.forEach((d,i)=>{if(i)doc.addPage([75,75]);doc.addImage(mono(d,'75',opt('dark')).toDataURL(),'PNG',x,y,72,72)});
+  doc.save('HiddenGear-'+today()+'.pdf');remember(false);
+};
