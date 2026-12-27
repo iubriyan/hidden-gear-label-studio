@@ -101,25 +101,29 @@ function job(d){
   }
   const T=(x,y,f,s,m=1)=>cmd(`TEXT ${X(x)},${Y(y)},"${f}",0,${m},${m},"${s}"`);
   cmd(`SIZE 75 mm,75 mm\r\nGAP ${opt('gap')} mm,0 mm\r\nDENSITY ${opt('density')}\r\nSPEED ${opt('speed')}\r\nDIRECTION ${opt('dir')}\r\nREFERENCE 0,0\r\nCLS`);
-  // শুধু লেখা: কোনো লাইন, বক্স, বারকোড বা QR নেই
-  const big=(y,v)=>cmd(`TEXT ${X(12)},${Y(y)},"3",0,${v.length>17?1:2},2,"${v.slice(0,34)}"`);
+  // শুধু লেখা (লাইন/বক্স/ছবি নেই), তাই এক টানে ছাপে
+  const big=(y,v,tall=2)=>cmd(`TEXT ${X(12)},${Y(y)},"3",0,${v.length>17?1:2},${tall},"${v.slice(0,34)}"`);
+  const sep=y=>{if($('p_line').value==='on')T(12,y,'2','- '.repeat(23))};
   const name=clean(d.name),addr=clean(d.addr),paid=d.cod!==''&&Number(d.cod)===0;
-  big(16,'HIDDEN GEAR');
-  if(d.date)T(424,30,'2',new Date(d.date+'T00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}));
-  T(12,76,'3','Dhanmondi, Dhaka  09696-372070');
-  T(12,106,'3','WhatsApp 01626-785726');
-  T(12,156,'3','SHIP TO:');
-  if(d.tag)T(240,156,'3',clean(d.tag));
-  if(ascii(name))big(186,name);else picture(name,184,50,36);
-  big(242,clean(d.phone));
+  big(12,'HIDDEN GEAR');
+  if(d.date)T(424,26,'2',new Date(d.date+'T00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}));
+  T(12,66,'2','Dhanmondi, Dhaka  Hotline 09696-372070');
+  T(12,90,'2','WhatsApp 01626-785726');
+  sep(114);
+  T(12,138,'2','SHIP TO:');
+  if(d.tag)T(200,134,'3',`** ${clean(d.tag)} **`);
+  if(ascii(name))big(162,name);else picture(name,160,50,36);
+  big(214,clean(d.phone));
   if(ascii(addr)){
-    let f='3',rows=wrap(addr,34),step=30;
-    if(rows.length>4){f='2';rows=wrap(addr,46);step=23}
-    rows.slice(0,f==='3'?4:5).forEach((r,i)=>T(12,302+i*step,f,r));
-  }else picture(addr,300,118,25);
-  T(12,436,'3',paid?'PAYMENT':'CASH ON DELIVERY');
-  big(466,paid?'PAID':'Tk '+clean(d.cod));
-  T(12,534,'2','ID: '+clean(d.track));
+    let f='3',rows=wrap(addr,34),step=28;
+    if(rows.length>4){f='2';rows=wrap(addr,46);step=22}
+    rows.slice(0,f==='3'?4:5).forEach((r,i)=>T(12,268+i*step,f,r));
+  }else picture(addr,266,112,25);
+  sep(380);
+  T(12,404,'3',paid?'PAYMENT':'CASH ON DELIVERY');
+  big(430,paid?'PAID':'Tk '+clean(d.cod),3);
+  T(12,504,'2','PARCEL ID:');
+  big(526,clean(d.track));
   cmd(`PRINT 1,${Math.max(1,opt('copies'))}`);
   const all=new Uint8Array(parts.reduce((s,p)=>s+p.length,0));
   let at=0;parts.forEach(p=>{all.set(p,at);at+=p.length});
@@ -132,3 +136,6 @@ $('bt').onclick=async()=>{
   try{for(const d of items)await sendRaw(job(d));remember(true)}catch(e){failed(e);alert('প্রিন্ট হয়নি: '+e.message)}
   $('bt').disabled=false;
 };
+
+$('p_dir').parentElement.insertAdjacentHTML('afterend','<label>আলাদা করার দাগ<select id="p_line"><option value="on">চালু</option><option value="off">বন্ধ</option></select></label>');
+$('p_line').value=get('hg_p_line','on');$('p_line').onchange=()=>put('hg_p_line',$('p_line').value);
