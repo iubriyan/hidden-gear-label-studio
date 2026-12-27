@@ -1,59 +1,65 @@
-const F="'Hind Siliguri',sans-serif",HF="'Archivo Black',sans-serif";
+// কুরিয়ার স্টাইল লেবেল: 203 dpi (১ মিমি = ৮ ডট), কোনো বড় কালো অংশ নেই
+const F="Arial,Roboto,'Hind Siliguri',sans-serif";
 let logo=null;
 function draw(cv,width,d,size){
-  const W=size==='75'?1951:1301,H=1951,CX=W/2,L=40,R=W-40,k=width/W;
+  const W=Number(size)*8,H=600,M=16,R=W-M,k=width/W;
   cv.width=width;cv.height=Math.round(H*k);
   const c=cv.getContext('2d');
-  c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);
-  c.setTransform(k*.98,0,0,k*.98,k*W*.01,k*H*.01);
-  function T(s,x,y,n,o={}){
-    const font=v=>(o.f===HF?'400 ':'700 ')+v+'px '+(o.f||F);
-    c.font=font(n);const w=c.measureText(s).width;
-    if(o.max&&w>o.max)c.font=font(n*o.max/w);
-    c.fillStyle=o.col||'#000';c.textAlign=o.a||'left';c.fillText(s,x,y);
+  c.setTransform(k,0,0,k,0,0);
+  c.fillStyle='#fff';c.fillRect(0,0,W,H);
+  c.fillStyle='#000';c.textBaseline='alphabetic';
+  const font=n=>c.font='700 '+n+'px '+F;
+  function T(s,x,y,n,max=W-2*M,align='left'){
+    font(n);const w=c.measureText(s).width;
+    if(w>max)font(Math.floor(n*max/w));
+    c.textAlign=align;c.fillText(s,x,y);
   }
-  const box=(x,y,w,h)=>{c.fillStyle='#000';c.fillRect(x,y,w,h)};
-  const frame=(y,h)=>{c.strokeStyle='#000';c.lineWidth=9;c.strokeRect(36,y,W-72,h)};
-  box(0,0,W,230);
-  if(logo){const s=Math.min(1150/logo.width,180/logo.height);c.drawImage(logo,CX-logo.width*s/2,120-logo.height*s/2,logo.width*s,logo.height*s)}
-  else T('HIDDEN GEAR',CX,165,125,{f:HF,col:'#fff',a:'center'});
-  T('WHATSAPP  01626-785726',CX,310,76,{a:'center',max:W-100});box(0,335,W,7);
-  const paid=d.cod!==''&&Number(d.cod)===0;
-  T(d.date?new Date(d.date+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).toUpperCase():'',L,417,68,{max:640});
-  box(W-501,360,461,76);T(paid?'PREPAID':'COD PARCEL',W-271,417,54,{col:'#fff',a:'center',max:430});
-  frame(462,232);
-  T(paid?'PAYMENT STATUS':'CASH ON DELIVERY',CX,528,54,{a:'center'});
-  T(paid?'PAID':(d.cod||'______')+' TK',CX,665,150,{f:HF,a:'center',max:W-150});
-  T(d.name,L,806,108,{max:W-80});
-  T(d.phone,L,922,116,{max:W-80});
-  box(L,950,W-80,6);
-  T('SHIP TO',L,1012,54);
-  if(d.tag)T('⚠ '+d.tag,R,1012,54,{a:'right',max:800});
-  let n=76,lines;
-  for(;;){
-    c.font='700 '+n+'px '+F;lines=[];let line='';
-    d.addr.split(/\s+/).forEach(w=>{const t=line?line+' '+w:w;if(line&&c.measureText(t).width>W-80){lines.push(line);line=w}else line=t});
-    if(line)lines.push(line);
-    if(lines.length<=4||n<=52)break;n-=2;
-  }
-  lines.slice(0,4).forEach((t,i)=>T(t+(i===3&&lines.length>4?' …':''),L,1088+i*n*1.18,n,{max:W-80}));
-  frame(1372,272);
+  const line=y=>c.fillRect(M,y,W-2*M,2);
+
+  const date=d.date?new Date(d.date+'T00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'';
+  T('HIDDEN GEAR',M,44,36,W-180);
+  T(date,R,42,22,140,'right');
+  T('Dhanmondi, Dhaka. Hotline: 09696-372070',M,72,22);
+  T('WhatsApp: 01626-785726',M,98,22);
+  line(108);
+
   const id=d.track.toUpperCase().replace(/[^ -~]/g,'');
   if(id){
-    const b=document.createElement('canvas');
-    JsBarcode(b,id,{format:'CODE128',width:4,height:150,margin:0,displayValue:false});
-    const bw=Math.min(W-150,b.width*1.5);c.imageSmoothingEnabled=false;c.drawImage(b,CX-bw/2,1394,bw,150);
-    T(id,CX,1624,82,{f:"'Roboto Mono',monospace",a:'center',max:W-150});
-    const q=qrcode(0,'M');q.addData(id);q.make();const m=q.getModuleCount(),e=255/m;
-    for(let r=0;r<m;r++)for(let j=0;j<m;j++)if(q.isDark(r,j))box(L+j*e,1674+r*e,e+.5,e+.5);
+    const make=w=>{const b=document.createElement('canvas');JsBarcode(b,id,{format:'CODE128',width:w,height:78,margin:0,displayValue:false});return b};
+    const one=make(1),m=Math.max(1,Math.min(3,Math.floor((W-2*M)/one.width))),b=make(m);
+    c.drawImage(b,Math.round((W-b.width)/2),118);
+    T(id,W/2,224,26,W-2*M,'center');
   }
-  T('HIDDEN GEAR',325,1755,92,{f:HF,max:W-370});
-  T('Dhanmondi, Dhaka, Bangladesh',325,1830,56,{max:W-370});
-  T('HOTLINE 09696-372070',325,1914,70,{max:W-370});
+  line(236);
+
+  T('SHIP TO:',M,264,22);
+  if(d.tag)T(d.tag,R,264,22,W-160,'right');
+  T(d.name,M,302,36);
+  T(d.phone,M,346,42);
+  let n=30,rows;
+  for(;;){
+    font(n);rows=[];let t='';
+    d.addr.split(/\s+/).forEach(w=>{const x=t?t+' '+w:w;if(t&&c.measureText(x).width>W-2*M){rows.push(t);t=w}else t=x});
+    if(t)rows.push(t);
+    if((rows.length-1)*n*1.15<=96||n<=22)break;n-=2;
+  }
+  const max=Math.floor(96/(n*1.15))+1;
+  rows.slice(0,max).forEach((t,i)=>T(t+(i===max-1&&rows.length>max?' …':''),M,380+i*n*1.15,n));
+  line(486);
+
+  const paid=d.cod!==''&&Number(d.cod)===0;
+  T(paid?'PREPAID':'CASH ON DELIVERY',M,520,24,W-140);
+  T(paid?'PAID':'Tk '+(d.cod||'____'),M,576,54,W-140);
+  if(id){
+    const q=qrcode(0,'M');q.addData(id);q.make();
+    const m=q.getModuleCount(),e=Math.floor(90/m),x=R-m*e,y=494;
+    for(let r=0;r<m;r++)for(let j=0;j<m;j++)if(q.isDark(r,j))c.fillRect(x+j*e,y+r*e,e,e);
+  }
 }
-function mono(d,size,width){
-  const cv=document.createElement('canvas');draw(cv,width,d,size);
+// প্রিন্টারের হুবহু ডটে খাঁটি সাদা-কালো ছবি
+function mono(d,size){
+  const cv=document.createElement('canvas');draw(cv,Number(size)*8,d,size);
   const c=cv.getContext('2d'),im=c.getImageData(0,0,cv.width,cv.height),p=im.data;
-  for(let i=0;i<p.length;i+=4)p[i]=p[i+1]=p[i+2]=p[i]*.3+p[i+1]*.59+p[i+2]*.11<170?0:255;
+  for(let i=0;i<p.length;i+=4)p[i]=p[i+1]=p[i+2]=p[i]*.3+p[i+1]*.59+p[i+2]*.11<160?0:255;
   c.putImageData(im,0,0);return cv;
 }
