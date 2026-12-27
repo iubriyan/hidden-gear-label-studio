@@ -108,32 +108,39 @@ function job(d){
   const big=(y,v,x=24)=>cmd(`TEXT ${X(x)},${Y(y)},"3",0,${v.length>16?1:2},2,"${v.slice(0,33)}"`);
   const small=(x,y,v)=>T(x,y,'2',v);
   const name=clean(d.name),addr=clean(d.addr),paid=d.cod!==''&&Number(d.cod)===0;
-  big(20,'HIDDEN GEAR');
+  const line=y=>cmd(`BAR ${X(8)},${Y(y)},560,3`);
+  // ১. হেডার (প্রেরক)
+  big(18,'HIDDEN GEAR');
   if(d.date)small(408,34,new Date(d.date+'T00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}));
-  small(24,78,'Dhanmondi, Dhaka  Hotline '+HOTLINE);
-  small(24,108,'WhatsApp '+WHATSAPP);
-  small(24,146,'SHIP TO:');
-  if(d.tag)T(200,142,'3',`** ${clean(d.tag)} **`);
-  if(ascii(name))big(172,name);else picture(name,170,50,36);
-  big(226,clean(d.phone));
+  small(24,74,'Dhanmondi, Dhaka  Hotline '+HOTLINE);
+  small(24,98,'WhatsApp '+WHATSAPP);
+  line(124);
+  // ২. প্রাপক
+  small(24,136,'SHIP TO:');
+  if(d.tag)T(200,134,'3',`** ${clean(d.tag)} **`);
+  if(ascii(name))big(160,name);else picture(name,158,50,36);
+  big(214,clean(d.phone));
   if(ascii(addr)){
-    let f='3',rows=wrap(addr,32),step=30,max=3;
-    if(rows.length>3){f='2';rows=wrap(addr,43);step=25;max=4}
-    rows.slice(0,max).forEach((r,i)=>T(24,282+i*step,f,r));
-  }else picture(addr,280,100,24);
-  small(24,402,paid?'PAYMENT:':'CASH ON DELIVERY:');
-  big(390,paid?'PAID':'Tk '+clean(d.cod),244);
+    let f='3',rows=wrap(addr,32),step=28,max=3;
+    if(rows.length>3){f='2';rows=wrap(addr,43);step=24;max=4}
+    rows.slice(0,max).forEach((r,i)=>T(24,268+i*step,f,r));
+  }else picture(addr,268,96,24);
+  // ৩. টাকার অংশ (কালো ব্যাকগ্রাউন্ডে সাদা লেখা)
+  small(24,398,paid?'PAYMENT:':'CASH ON DELIVERY:');
+  big(384,paid?'PAID':'Tk '+clean(d.cod),244);
+  cmd(`REVERSE ${X(8)},${Y(374)},560,68`);
+  // ৪. বারকোড ও পার্সেল আইডি, দুটোই মাঝখানে
   const id=clean(d.track).toUpperCase().replace(/[^A-Z0-9-]/g,'');
   if(id){
     const b=document.createElement('canvas');JsBarcode(b,id,{format:'CODE128',width:1,margin:0,displayValue:false});
     const n=b.width*2<=528?2:1;
-    cmd(`BARCODE ${X(Math.round((576-b.width*n)/2))},${Y(448)},"128",60,0,0,${n},${n},"${id}"`);
-    // আইডি মাঝখানে রাখা: CW = একটা অক্ষরের প্রস্থ (ডট)
-    // বামে সরে থাকলে CW কমান, ডানে সরে থাকলে বাড়ান
-    const CW=26,w=id.length*(id.length>16?CW/2:CW);
-    big(516,id,Math.max(24,Math.round((576-w)/2)));
+    cmd(`BARCODE ${X(Math.round((576-b.width*n)/2))},${Y(452)},"128",68,0,0,${n},${n},"${id}"`);
+    // ফন্ট "2"-এর প্রতিটা অক্ষর ১২ ডট চওড়া
+    const m=id.length*24<=540?2:1;
+    cmd(`TEXT ${X(Math.round((576-id.length*12*m)/2))},${Y(528)},"2",0,${m},2,"${id}"`);
   }
-  if($('p_border').value==='on')cmd(`BOX ${X(8)},${Y(8)},${X(568)},${Y(572)},2`);
+  // ৫. বাইরের বর্ডার
+  cmd(`BOX ${X(8)},${Y(8)},${X(568)},${Y(580)},3`);
   cmd(`PRINT 1,${Math.max(1,opt('copies'))}`);
   const all=new Uint8Array(parts.reduce((s,p)=>s+p.length,0));
   let at=0;parts.forEach(p=>{all.set(p,at);at+=p.length});
@@ -146,6 +153,3 @@ $('bt').onclick=async()=>{
   try{for(const d of items)await sendRaw(job(d));remember(true)}catch(e){failed(e);alert('প্রিন্ট হয়নি: '+e.message)}
   $('bt').disabled=false;
 };
-
-$('p_dir').parentElement.insertAdjacentHTML('afterend','<label>বাইরের বর্ডার<select id="p_border"><option value="off">বন্ধ</option><option value="on">চালু</option></select></label>');
-$('p_border').value=get('hg_p_border','off');$('p_border').onchange=()=>put('hg_p_border',$('p_border').value);
