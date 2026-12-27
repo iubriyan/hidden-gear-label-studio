@@ -1,3 +1,6 @@
+// নম্বর বদলাতে হলে শুধু এই দুটো লাইন বদলান
+const HOTLINE='0965-8294281';
+const WHATSAPP='01626-785726';
 // M860 [TSPL] সরাসরি প্রিন্ট। script.js-এর পরে লোড হবে
 let sendRaw=null;
 const opt=k=>Number($('p_'+k).value)||0;
@@ -101,25 +104,33 @@ function job(d){
   }
   const T=(x,y,f,s,m=1)=>cmd(`TEXT ${X(x)},${Y(y)},"${f}",0,${m},${m},"${s}"`);
   cmd(`SIZE 75 mm,75 mm\r\nGAP ${opt('gap')} mm,0 mm\r\nDENSITY ${opt('density')}\r\nSPEED ${opt('speed')}\r\nDIRECTION ${opt('dir')}\r\nREFERENCE 0,0\r\nCLS`);
-  // শুধু লেখা: কোনো লাইন, বক্স, বারকোড বা QR নেই
-  const big=(y,v)=>cmd(`TEXT ${X(12)},${Y(y)},"3",0,${v.length>17?1:2},2,"${v.slice(0,34)}"`);
+  // সব লেখা ও বারকোড প্রিন্টার নিজে আঁকে
+  const big=(y,v,x=24)=>cmd(`TEXT ${X(x)},${Y(y)},"3",0,${v.length>16?1:2},2,"${v.slice(0,33)}"`);
+  const small=(x,y,v)=>T(x,y,'2',v);
   const name=clean(d.name),addr=clean(d.addr),paid=d.cod!==''&&Number(d.cod)===0;
-  big(16,'HIDDEN GEAR');
-  if(d.date)T(424,30,'2',new Date(d.date+'T00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}));
-  T(12,76,'3','Dhanmondi, Dhaka  0965-8294281');
-  T(12,106,'3','WhatsApp 01626-785726');
-  T(12,156,'3','SHIP TO:');
-  if(d.tag)T(240,156,'3',clean(d.tag));
-  if(ascii(name))big(186,name);else picture(name,184,50,36);
-  big(242,clean(d.phone));
+  big(20,'HIDDEN GEAR');
+  if(d.date)small(408,34,new Date(d.date+'T00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}));
+  small(24,78,'Dhanmondi, Dhaka  Hotline '+HOTLINE);
+  small(24,108,'WhatsApp '+WHATSAPP);
+  small(24,146,'SHIP TO:');
+  if(d.tag)T(200,142,'3',`** ${clean(d.tag)} **`);
+  if(ascii(name))big(172,name);else picture(name,170,50,36);
+  big(226,clean(d.phone));
   if(ascii(addr)){
-    let f='3',rows=wrap(addr,34),step=30;
-    if(rows.length>4){f='2';rows=wrap(addr,46);step=23}
-    rows.slice(0,f==='3'?4:5).forEach((r,i)=>T(12,302+i*step,f,r));
-  }else picture(addr,300,118,25);
-  T(12,436,'3',paid?'PAYMENT':'CASH ON DELIVERY');
-  big(466,paid?'PAID':'Tk '+clean(d.cod));
-  T(12,534,'2','ID: '+clean(d.track));
+    let f='3',rows=wrap(addr,32),step=30,max=3;
+    if(rows.length>3){f='2';rows=wrap(addr,43);step=25;max=4}
+    rows.slice(0,max).forEach((r,i)=>T(24,282+i*step,f,r));
+  }else picture(addr,280,100,24);
+  small(24,402,paid?'PAYMENT:':'CASH ON DELIVERY:');
+  big(390,paid?'PAID':'Tk '+clean(d.cod),244);
+  const id=clean(d.track).toUpperCase().replace(/[^A-Z0-9-]/g,'');
+  if(id){
+    const b=document.createElement('canvas');JsBarcode(b,id,{format:'CODE128',width:1,margin:0,displayValue:false});
+    const n=b.width*2<=528?2:1;
+    cmd(`BARCODE ${X(Math.round((576-b.width*n)/2))},${Y(448)},"128",60,0,0,${n},${n},"${id}"`);
+    big(516,id,Math.max(24,288-id.length*(id.length>16?8:16)));
+  }
+  if($('p_border').value==='on')cmd(`BOX ${X(8)},${Y(8)},${X(568)},${Y(572)},2`);
   cmd(`PRINT 1,${Math.max(1,opt('copies'))}`);
   const all=new Uint8Array(parts.reduce((s,p)=>s+p.length,0));
   let at=0;parts.forEach(p=>{all.set(p,at);at+=p.length});
@@ -132,3 +143,6 @@ $('bt').onclick=async()=>{
   try{for(const d of items)await sendRaw(job(d));remember(true)}catch(e){failed(e);alert('প্রিন্ট হয়নি: '+e.message)}
   $('bt').disabled=false;
 };
+
+$('p_dir').parentElement.insertAdjacentHTML('afterend','<label>বাইরের বর্ডার<select id="p_border"><option value="off">বন্ধ</option><option value="on">চালু</option></select></label>');
+$('p_border').value=get('hg_p_border','off');$('p_border').onchange=()=>put('hg_p_border',$('p_border').value);

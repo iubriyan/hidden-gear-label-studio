@@ -19,7 +19,7 @@ function draw(cv,width,d,size){
   const date=d.date?new Date(d.date+'T00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'';
   T('HIDDEN GEAR',M,44,36,I-160);
   T(date,R,42,22,140,'right');
-  T('Dhanmondi, Dhaka. Hotline: 09696-372070',M,72,22);
+  T('Dhanmondi, Dhaka. Hotline: 0965-8294281',M,72,22);
   T('WhatsApp: 01626-785726',M,98,22);
   line(108);
 
